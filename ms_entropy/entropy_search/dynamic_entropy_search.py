@@ -466,10 +466,8 @@ class DynamicEntropySearch:
         This method internally uses :meth:`__getitem__` to retrieve the spectrum metadata once the global index has been determined.
 
         """
-        self.read()
         global_spec_idx = self.group_start[group_idx] + spec_idx
         items = self[global_spec_idx]
-
         return items
 
     def identity_search(
