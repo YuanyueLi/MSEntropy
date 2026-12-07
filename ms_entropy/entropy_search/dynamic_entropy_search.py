@@ -418,6 +418,7 @@ class DynamicEntropySearch:
         metadata_path = self.path_data / "metadata.pkl"
 
         if isinstance(index, (int, np.integer)):
+            index = int(index)
             with open(metadata_path, "rb") as f:
                 f.seek(self.metadata_start_loc[index])
                 data = f.read(self.metadata_start_loc[index + 1] - self.metadata_start_loc[index])
@@ -427,6 +428,7 @@ class DynamicEntropySearch:
             spectrum = []
             with open(metadata_path, "rb") as f:
                 for idx in index:
+                    idx = int(idx)
                     f.seek(self.metadata_start_loc[idx])
                     data = f.read(self.metadata_start_loc[idx + 1] - self.metadata_start_loc[idx])
                     spectrum.append(pickle.loads(data))
