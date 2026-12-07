@@ -403,49 +403,35 @@ class DynamicEntropySearch:
 
         Parameters
         ----------
-        index : int
-            The global spectrum index within the library.
+        index : int or iterable of int
+            The global spectrum index within the library, or an iterable of such indices like a list or NumPy array.
             This index determines the byte-range in ``metadata.pkl`` using ``metadata_start_loc``.
 
         Returns
         -------
-        dict
-            The spectrum metadata corresponding to the requested index.
+        dict or list of dict
+            If ``index`` is a single integer, returns the metadata dictionary for that spectrum.
+            If ``index`` is an iterable, returns a list of metadata dictionaries corresponding to each index.
 
         """
 
         metadata_path = self.path_data / "metadata.pkl"
-        with open(metadata_path, "rb") as f:
-            f.seek(self.metadata_start_loc[index])
-            data = f.read(self.metadata_start_loc[index + 1] - self.metadata_start_loc[index])
-            spectrum = pickle.loads(data)
 
-        return spectrum
-
-    def get_multiple_metadata(self, indices):
-        """
-        Retrieve metadata for multiple spectra specified by their global indices.
-
-        Parameters
-        ----------
-        indices : list of int
-            A list of global spectrum indices for which metadata is requested.
-
-        Returns
-        -------
-        list of dict
-            A list of metadata dictionaries corresponding to the requested indices.
-
-        """
-        metadata_path = self.path_data / "metadata.pkl"
-        with open(metadata_path, "rb") as f:
-            metadata_list = []
-            for index in indices:
+        if isinstance(index, (int, np.integer)):
+            with open(metadata_path, "rb") as f:
                 f.seek(self.metadata_start_loc[index])
                 data = f.read(self.metadata_start_loc[index + 1] - self.metadata_start_loc[index])
                 spectrum = pickle.loads(data)
-                metadata_list.append(spectrum)
-        return metadata_list
+
+        elif hasattr(index, "__iter__"):
+            spectrum = []
+            with open(metadata_path, "rb") as f:
+                for idx in index:
+                    f.seek(self.metadata_start_loc[idx])
+                    data = f.read(self.metadata_start_loc[idx + 1] - self.metadata_start_loc[idx])
+                    spectrum.append(pickle.loads(data))
+
+        return spectrum
 
     def get_metadata(self, group_idx, spec_idx):
         """

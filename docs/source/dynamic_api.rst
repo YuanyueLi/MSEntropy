@@ -6,6 +6,7 @@ API Reference
    :members:
    :undoc-members:
    :show-inheritance:
+   :special-members: __getitem__
 
 .. autoclass:: ms_entropy.DynamicEntropySearchCore
    :members:
