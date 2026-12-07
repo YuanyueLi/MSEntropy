@@ -1,7 +1,7 @@
 import numpy as np
 import unittest
 import tempfile
-from ms_entropy import FlashEntropySearchCoreForDynamicIndexing, clean_spectrum
+from ms_entropy import DynamicEntropySearch, FlashEntropySearchCoreForDynamicIndexing, clean_spectrum
 
 
 class TestFlashEntropySearchWithCpu(unittest.TestCase):
@@ -87,6 +87,95 @@ class TestFlashEntropySearchWithCpu(unittest.TestCase):
         matched_peaks[np.abs(library_precursor_mz - self.query_spectrum["precursor_mz"]) > 0.01] = 0
         np.testing.assert_almost_equal(similarity, [1.0, 0.0, 0.0, 0.0], decimal=5)
         np.testing.assert_almost_equal(matched_peaks, [4, 0, 0, 0], decimal=5)
+
+
+class TestDynamicEntropySearchMetadata(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.search = DynamicEntropySearch(path_data=directory.name)
+        # Release memory maps before removing their files, including on Windows.
+        self.addCleanup(setattr, self, "search", None)
+        self.spectra = [
+            {"id": "first", "precursor_mz": 150.0, "peaks": np.array([[100.0, 1.0]], dtype=np.float32)},
+            {"id": "second spectrum", "precursor_mz": 220.0, "peaks": np.array([[200.0, 1.0]], dtype=np.float32)},
+            {"id": "third", "precursor_mz": 250.0, "peaks": np.array([[201.0, 1.0]], dtype=np.float32)},
+        ]
+        # Metadata is available as soon as spectra are added, before building the search index.
+        self.search.add_new_spectra(self.spectra[:2], clean=False)
+        self.search.add_new_spectra(self.spectra[2:], clean=False)
+
+    def assertSpectrumEqual(self, actual, expected):
+        self.assertIsInstance(actual, dict)
+        self.assertEqual(actual.keys(), expected.keys())
+        self.assertEqual(actual["id"], expected["id"])
+        self.assertEqual(actual["precursor_mz"], expected["precursor_mz"])
+        np.testing.assert_array_equal(actual["peaks"], expected["peaks"])
+
+    def test_getitem_scalar_returns_metadata(self):
+        for index in (0, 2, np.int32(1), np.int64(2), np.uint32(0), np.uint64(1)):
+            with self.subTest(index=index, index_type=type(index)):
+                self.assertSpectrumEqual(self.search[index], self.spectra[int(index)])
+
+    def test_getitem_batch_preserves_order_and_duplicates(self):
+        for indices in (
+            [2, 0, 2],
+            (2, 0, 2),
+            iter([2, 0, 2]),
+            (index for index in [2, 0, 2]),
+            np.array([2, 0, 2], dtype=np.int64),
+            np.array([2, 0, 2], dtype=np.uint64),
+        ):
+            with self.subTest(indices=indices):
+                result = self.search[indices]
+                self.assertIsInstance(result, list)
+                self.assertEqual(len(result), 3)
+                for actual, expected in zip(result, [self.spectra[2], self.spectra[0], self.spectra[2]]):
+                    self.assertSpectrumEqual(actual, expected)
+
+    def test_getitem_single_element_batch_returns_list(self):
+        result = self.search[[1]]
+        self.assertIsInstance(result, list)
+        self.assertEqual(len(result), 1)
+        self.assertSpectrumEqual(result[0], self.spectra[1])
+
+    def test_getitem_range(self):
+        result = self.search[range(3)]
+        self.assertEqual(len(result), 3)
+        for actual, expected in zip(result, self.spectra):
+            self.assertSpectrumEqual(actual, expected)
+
+    def test_getitem_empty_batch(self):
+        for indices in ([], (), iter(()), np.array([], dtype=np.int64)):
+            with self.subTest(indices=indices):
+                self.assertEqual(self.search[indices], [])
+
+    def test_getitem_rejects_out_of_range_indices(self):
+        for index in (3, 4, np.int64(3), np.uint64(4)):
+            with self.subTest(index=index):
+                with self.assertRaises(IndexError):
+                    self.search[index]
+            with self.subTest(indices=[0, index]):
+                with self.assertRaises(IndexError):
+                    self.search[[0, index]]
+
+    def test_getitem_after_reopening_library(self):
+        self.search.build_index()
+        self.search.write()
+        search = DynamicEntropySearch(path_data=self.search.path_data)
+        self.assertSpectrumEqual(search[np.uint64(1)], self.spectra[1])
+        result = search[np.array([2, 0], dtype=np.uint64)]
+        self.assertEqual(len(result), 2)
+        self.assertSpectrumEqual(result[0], self.spectra[2])
+        self.assertSpectrumEqual(result[1], self.spectra[0])
+
+    def test_topn_search_retrieves_metadata_using_numpy_indices(self):
+        self.search.build_index()
+        self.search.write()
+        result = self.search.search_topn_matches(method="open", peaks=self.spectra[1]["peaks"], topn=1, clean=False)
+        self.assertEqual(len(result), 1)
+        self.assertAlmostEqual(result[0].pop("open_search_entropy_similarity"), 1.0)
+        self.assertSpectrumEqual(result[0], self.spectra[1])
 
 
 if __name__ == "__main__":
