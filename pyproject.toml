@@ -38,7 +38,7 @@ dependencies = ["numpy>=1.9.13"]
 
 [project.optional-dependencies]
 all = ["lz4>=4.3.2", "msgpack>=1.0.5", "pyteomics>=4.6"]
-gpu = ["cupy>=12.0.0"]
+gpu = ["cupy>=12.0.0; python_version >= '3.8'"]
 dev = ["build", "pytest", "cython >= 0.26.1"]
 
 [project.urls]
@@ -51,7 +51,7 @@ platforms = ["Linux", "MacOS", "Windows"]
 # Use package discovery instead of hardcoding
 [tool.setuptools.packages.find]
 where = ["."]
-exclude = ["tests", "docs", "examples", "manuscript", "dist", "build"]
+exclude = ["tests", "docs", "examples", "bugs", "bugs.*", "manuscript", "dist", "build"]
 
 [tool.setuptools.dynamic]
 version = { attr = "ms_entropy.__version__" }
@@ -62,3 +62,62 @@ language_level = "3"
 boundscheck = false
 wraparound = false
 cdivision = true
+
+# uv resolves GPU extras even for CPU-only installs. Use the CUDA sdist metadata
+# for these releases to avoid probing CUDA during resolution. Keep overrides
+# version-specific and review them when upgrading CuPy; installation still
+# requires a working CUDA build environment when the gpu extra is selected.
+[[tool.uv.dependency-metadata]]
+name = "cupy"
+version = "12.3.0"
+requires-python = ">=3.8"
+requires-dist = [
+    "numpy>=1.20,<1.29",
+    "fastrlock>=0.5",
+    'scipy>=1.6,<1.14; extra == "all"',
+    'Cython>=0.29.22,<3; extra == "all"',
+    'optuna>=2.0; extra == "all"',
+    'autopep8==1.5.5; extra == "stylecheck"',
+    'flake8==3.8.4; extra == "stylecheck"',
+    'pbr==5.5.1; extra == "stylecheck"',
+    'pycodestyle==2.6.0; extra == "stylecheck"',
+    'mypy==1.4.1; extra == "stylecheck"',
+    'types-setuptools==57.4.14; extra == "stylecheck"',
+    'pytest>=7.2; extra == "test"',
+    'hypothesis>=6.37.2,<6.55.0; extra == "test"',
+]
+provides-extra = ["all", "stylecheck", "test"]
+
+[[tool.uv.dependency-metadata]]
+name = "cupy"
+version = "13.6.0"
+requires-python = ">=3.9"
+requires-dist = [
+    "numpy>=1.22,<2.6",
+    "fastrlock>=0.5",
+    'scipy>=1.7,<1.17; extra == "all"',
+    'Cython>=3; extra == "all"',
+    'optuna>=2.0; extra == "all"',
+    'packaging; extra == "test"',
+    'pytest>=7.2; extra == "test"',
+    'hypothesis>=6.37.2,<6.55.0; extra == "test"',
+    'mpmath; extra == "test"',
+]
+provides-extra = ["all", "test"]
+
+[[tool.uv.dependency-metadata]]
+name = "cupy"
+version = "14.2.0"
+requires-python = ">=3.10"
+requires-dist = [
+    "numpy>=2.0,<2.6",
+    "cuda-pathfinder>=1.3.4,==1.*",
+    'scipy>=1.14,<1.18; extra == "all"',
+    'Cython>=3,!=3.2.6; extra == "all"',
+    'optuna>=2.0; extra == "all"',
+    'packaging; extra == "test"',
+    'pytest>=7.2; extra == "test"',
+    'hypothesis>=6.37.2,<6.55.0; extra == "test"',
+    'mpmath; extra == "test"',
+]
+provides-extra = ["all", "test"]

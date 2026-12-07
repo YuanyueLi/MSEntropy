@@ -15,32 +15,49 @@ To install the latest version of MS Entropy from PyPI, use the following command
 
   pip install ms_entropy
 
+The default installation uses the CPU and does not require CuPy or CUDA.
+
 MS Entropy includes many useful features, such as support for reading ``.mzML``, ``.msp``, ``.mgf``, and ``.lbm2`` files.  
 These features are optional and not included by default to keep the package lightweight.  
-To install MS Entropy with all optional features, use:
+To install MS Entropy with all optional file-reading features, use:
 
 
 .. code-block:: bash
 
   pip install ms_entropy[all]
+
 GPU Support
 -----------
 
-To enable **GPU acceleration**, it's recommended to install the latest version of **CuPy** separately.  
-Alternatively, you can install MS Entropy with GPU support via:
+To enable **GPU acceleration** with **CuPy >= 12.0.0**, select the ``gpu`` extra
+on Python 3.8 or newer:
 
 .. code-block:: bash
 
-  pip install ms_entropy[gpu]
+  pip install "ms_entropy[gpu]"
 
-Full Functionality (GPU + Extras)
----------------------------------
-
-To install MS Entropy with both GPU support and all optional features:
+For a source checkout managed with uv:
 
 .. code-block:: bash
 
-  pip install ms_entropy[gpu,all]
+  uv sync --extra gpu
+
+CuPy is not installed by default or by the ``all`` extra. To include both GPU
+support and the optional file-reading features, use ``ms_entropy[gpu,all]`` or
+``uv sync --extra gpu --extra all``.
+
+The ``gpu`` extra installs the ``cupy`` source package, which requires a working
+CUDA build environment. To use a prebuilt package instead, install MS Entropy
+without the ``gpu`` extra and choose the CuPy package matching your CUDA version
+from the `CuPy installation guide <https://docs.cupy.dev/en/stable/install.html>`_.
+For example, for CUDA 12.x:
+
+.. code-block:: bash
+
+  pip install ms_entropy "cupy-cuda12x>=12.0.0"
+
+With uv, install that binary package using ``uv pip install`` and use
+``uv sync --inexact`` to retain it on subsequent syncs, without selecting ``gpu``.
 
 
 Dependencies
@@ -59,6 +76,12 @@ Installing from Source
 ======================
 
 MS Entropy can operate in either **pure Python mode** or **Cython mode** for performance improvements.
+
+To install the package and its CPU dependencies from a cloned repository using uv:
+
+.. code-block:: bash
+
+  uv sync
 
 Pure Python Mode
 ----------------

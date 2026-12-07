@@ -39,13 +39,13 @@ setup(
     version=main_ns["__version__"],
     url="https://github.com/YuanyueLi/MSEntropy",
     platforms=["Linux", "MacOS", "Windows"],
-    packages=find_packages(where=".", exclude=["tests", "docs", "examples", "manuscript", "dist", "build"]),
+    packages=find_packages(where=".", exclude=["tests", "docs", "examples", "bugs", "bugs.*", "manuscript", "dist", "build"]),
     package_dir={"": "."},
     python_requires=">=3.7",
     install_requires=["numpy>=1.9.13"],
     extras_require={
         "all": ["lz4>=4.3.2", "msgpack>=1.0.5", "pyteomics>=4.6", "psims>=1.4.0"],
-        "gpu": ["cupy>=12.0.0"],
+        "gpu": ["cupy>=12.0.0; python_version >= '3.8'"],
     },
     ext_modules=cythonize(extensions, annotate=False, compiler_directives=common_directives),
 )
