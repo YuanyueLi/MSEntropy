@@ -550,25 +550,30 @@ class FlashEntropySearchCore:
     def read(self, path_data=None):
         """
         Read the index from the specified path.
+        Return False if the path holds no index. Raise if the index is incomplete or unreadable.
         """
-        try:
-            if path_data is None:
-                path_data = self.path_data
+        if path_data is None:
+            path_data = self.path_data
 
-            path_data = Path(path_data)
-            self.index = []
-            for name in self.index_names:
-                self.index.append(np.fromfile(path_data / f"{name}.npy", dtype=self.index_dtypes[name]))
-
-            with open(path_data / "information.json", "r") as f:
-                information = json.load(f)
-            self.mz_index_step = information["mz_index_step"]
-            self.total_spectra_num = information["total_spectra_num"]
-            self.total_peaks_num = information["total_peaks_num"]
-            self.max_ms2_tolerance_in_da = information["max_ms2_tolerance_in_da"]
-            return True
-        except:
+        path_data = Path(path_data)
+        if not self._has_index_files(path_data):
             return False
+
+        self.index = []
+        for name in self.index_names:
+            self.index.append(np.fromfile(path_data / f"{name}.npy", dtype=self.index_dtypes[name]))
+
+        with open(path_data / "information.json", "r") as f:
+            information = json.load(f)
+        self.mz_index_step = information["mz_index_step"]
+        self.total_spectra_num = information["total_spectra_num"]
+        self.total_peaks_num = information["total_peaks_num"]
+        self.max_ms2_tolerance_in_da = information["max_ms2_tolerance_in_da"]
+        return True
+
+    def _has_index_files(self, path_data):
+        file_names = ["information.json"] + [f"{name}.npy" for name in self.index_names]
+        return any((path_data / file_name).exists() for file_name in file_names)
 
     def write(self, path_data=None):
         """

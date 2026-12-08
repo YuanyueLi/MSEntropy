@@ -474,38 +474,39 @@ class FlashEntropySearchCoreForDynamicIndexing:
     def read(self, path_data=None):
         """
         Read the index from the specified path.
+        Return False if the path holds no index. Raise if the index is incomplete or unreadable.
         """
-        try:
-            if path_data is None:
-                path_data = self.path_data
+        if path_data is None:
+            path_data = self.path_data
 
-            path_data = Path(path_data)
-            with open(path_data / "information.json", "r") as f:
-                information = json.load(f)
-            self.mz_index_step = information["mz_index_step"]
-            self.total_spectra_num = information["total_spectra_num"]
-            self.total_peaks_num = information["total_peaks_num"]
-            self.max_ms2_tolerance_in_da = information["max_ms2_tolerance_in_da"]
-
-            is_nl_indexed = information["neutral_loss_indexed"]
-
-            self.index = []
-            for index_type in ["all_ions", "all_nl"]:
-                if index_type == "all_nl" and not is_nl_indexed:
-                    self.index.append(None)
-                    continue
-                library_mz_idx_start = np.memmap(path_data / f"{index_type}_mz_idx_start.bin", dtype=np.int64, mode="r")
-                library_mz = np.memmap(path_data / f"{index_type}_mz.bin", dtype=np.float32, mode="r")
-                library_peaks_intensity = np.memmap(path_data / f"{index_type}_intensity.bin", dtype=np.float32, mode="r")
-                library_spec_idx = np.memmap(path_data / f"{index_type}_spec_idx.bin", dtype=np.uint32, mode="r")
-                if index_type == "all_nl":
-                    ions_mz_for_nl = np.memmap(path_data / f"ions_mz_for_nl.bin", dtype=np.float32, mode="r")
-                    self.index.append((library_mz_idx_start, library_mz, library_peaks_intensity, library_spec_idx, ions_mz_for_nl))
-                else:
-                    self.index.append((library_mz_idx_start, library_mz, library_peaks_intensity, library_spec_idx))
-            return True
-        except:
+        path_data = Path(path_data)
+        if not (path_data / "information.json").exists() and not any(path_data.glob("all_*.bin")):
             return False
+
+        with open(path_data / "information.json", "r") as f:
+            information = json.load(f)
+        self.mz_index_step = information["mz_index_step"]
+        self.total_spectra_num = information["total_spectra_num"]
+        self.total_peaks_num = information["total_peaks_num"]
+        self.max_ms2_tolerance_in_da = information["max_ms2_tolerance_in_da"]
+
+        is_nl_indexed = information["neutral_loss_indexed"]
+
+        self.index = []
+        for index_type in ["all_ions", "all_nl"]:
+            if index_type == "all_nl" and not is_nl_indexed:
+                self.index.append(None)
+                continue
+            library_mz_idx_start = np.memmap(path_data / f"{index_type}_mz_idx_start.bin", dtype=np.int64, mode="r")
+            library_mz = np.memmap(path_data / f"{index_type}_mz.bin", dtype=np.float32, mode="r")
+            library_peaks_intensity = np.memmap(path_data / f"{index_type}_intensity.bin", dtype=np.float32, mode="r")
+            library_spec_idx = np.memmap(path_data / f"{index_type}_spec_idx.bin", dtype=np.uint32, mode="r")
+            if index_type == "all_nl":
+                ions_mz_for_nl = np.memmap(path_data / f"ions_mz_for_nl.bin", dtype=np.float32, mode="r")
+                self.index.append((library_mz_idx_start, library_mz, library_peaks_intensity, library_spec_idx, ions_mz_for_nl))
+            else:
+                self.index.append((library_mz_idx_start, library_mz, library_peaks_intensity, library_spec_idx))
+        return True
 
     def write(self, path_data=None):
         """

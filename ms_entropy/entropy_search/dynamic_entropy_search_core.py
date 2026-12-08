@@ -689,49 +689,50 @@ class DynamicEntropySearchCore(object):
         -------
         bool
             ``True`` if the index was successfully read,  
-            ``False`` if loading failed for any reason.
+            ``False`` if the path holds no index.
 
-        Notes
-        -----
-
-        - Any exception during loading returns ``False`` and leaves previous state unchanged.
+        Raises
+        ------
+        OSError, ValueError, KeyError
+            The index is incomplete or unreadable.
 
         """
         
 
-        try:
-            if path_data is None:
-                path_data = self.path_data
+        if path_data is None:
+            path_data = self.path_data
 
-            path_data = Path(path_data)
+        path_data = Path(path_data)
 
-            with open(path_data / "information_dynamic.json", "r") as f:
-                information = json.load(f)
-
-            self.max_ms2_tolerance_in_da = information["max_ms2_tolerance_in_da"]
-            self.mass_per_block = information["mass_per_block"]
-            self.total_peaks_num = information["total_peaks_num"]
-            self.total_spectra_num = information["total_spectra_num"]
-            self.extend_fold = information["extend_fold"]
-            self.max_indexed_mz = information["max_indexed_mz"]
-
-            is_nl_indexed = information["neutral_loss_indexed"]
-
-            self.index = []
-            for name in self.index_names:
-                if name == "block_ions_info":
-                    self.index.append(np.fromfile(path_data / f"{name}.bin", dtype=self.index_dtypes[name]))
-
-                elif name == "block_nl_info":
-
-                    if is_nl_indexed:
-                        self.index.append(np.fromfile(path_data / f"{name}.bin", dtype=self.index_dtypes[name]))
-                    else:
-                        self.index.append(None)
-
-            return True
-        except:
+        file_names = ["information_dynamic.json"] + [f"{name}.bin" for name in self.index_names]
+        if not any((path_data / file_name).exists() for file_name in file_names):
             return False
+
+        with open(path_data / "information_dynamic.json", "r") as f:
+            information = json.load(f)
+
+        self.max_ms2_tolerance_in_da = information["max_ms2_tolerance_in_da"]
+        self.mass_per_block = information["mass_per_block"]
+        self.total_peaks_num = information["total_peaks_num"]
+        self.total_spectra_num = information["total_spectra_num"]
+        self.extend_fold = information["extend_fold"]
+        self.max_indexed_mz = information["max_indexed_mz"]
+
+        is_nl_indexed = information["neutral_loss_indexed"]
+
+        self.index = []
+        for name in self.index_names:
+            if name == "block_ions_info":
+                self.index.append(np.fromfile(path_data / f"{name}.bin", dtype=self.index_dtypes[name]))
+
+            elif name == "block_nl_info":
+
+                if is_nl_indexed:
+                    self.index.append(np.fromfile(path_data / f"{name}.bin", dtype=self.index_dtypes[name]))
+                else:
+                    self.index.append(None)
+
+        return True
 
     def write(self, path_data=None):
 

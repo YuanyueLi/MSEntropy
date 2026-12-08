@@ -82,27 +82,28 @@ class FlashEntropySearchCoreLowMemory(FlashEntropySearchCore):
     def read(self, path_data=None):
         """
         Read the index from the file.
+        Return False if the path holds no index. Raise if the index is incomplete or unreadable.
         """
         if path_data is not None:
             self.path_data = Path(path_data)
 
-        try:
-            self.index = []
-            for name in self.index_names:
-                self.index.append(np.memmap(self.path_data / f"{name}.npy", dtype=self.index_dtypes[name], mode="r"))
-                file_cur = open(self.path_data / f"{name}.npy", "rb")
-                file_cur.data_type = np.dtype(self.index_dtypes[name])
-                self.index_file.append(file_cur)
-
-            with open(self.path_data / "information.json", "r") as f:
-                information = json.load(f)
-            self.mz_index_step = information["mz_index_step"]
-            self.total_spectra_num = information["total_spectra_num"]
-            self.total_peaks_num = information["total_peaks_num"]
-            self.max_ms2_tolerance_in_da = information["max_ms2_tolerance_in_da"]
-            return True
-        except:
+        if not self._has_index_files(self.path_data):
             return False
+
+        self.index = []
+        for name in self.index_names:
+            self.index.append(np.memmap(self.path_data / f"{name}.npy", dtype=self.index_dtypes[name], mode="r"))
+            file_cur = open(self.path_data / f"{name}.npy", "rb")
+            file_cur.data_type = np.dtype(self.index_dtypes[name])
+            self.index_file.append(file_cur)
+
+        with open(self.path_data / "information.json", "r") as f:
+            information = json.load(f)
+        self.mz_index_step = information["mz_index_step"]
+        self.total_spectra_num = information["total_spectra_num"]
+        self.total_peaks_num = information["total_peaks_num"]
+        self.max_ms2_tolerance_in_da = information["max_ms2_tolerance_in_da"]
+        return True
 
     def write(self, path_data=None):
         """
