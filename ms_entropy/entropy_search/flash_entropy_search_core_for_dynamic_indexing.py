@@ -480,7 +480,7 @@ class FlashEntropySearchCoreForDynamicIndexing:
             path_data = self.path_data
 
         path_data = Path(path_data)
-        if not (path_data / "information.json").exists() and not any(path_data.glob("all_*.bin")):
+        if not (path_data / "information.json").exists() and not any(path_data.glob("all_*.bin")) and not (path_data / "ions_mz_for_nl.bin").exists():
             return False
 
         with open(path_data / "information.json", "r") as f:

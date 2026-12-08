@@ -54,3 +54,9 @@ def test_read_raises_for_an_incomplete_index(tmp_path, core_class, write_index, 
         (path / missing).unlink()
         with pytest.raises(FileNotFoundError, match=missing):
             core_class(path_data=path).read()
+
+
+def test_dynamic_indexing_read_raises_when_only_the_neutral_loss_mz_file_is_left(tmp_path):
+    (tmp_path / "ions_mz_for_nl.bin").touch()
+    with pytest.raises(FileNotFoundError, match="information.json"):
+        FlashEntropySearchCoreForDynamicIndexing(path_data=tmp_path).read()
