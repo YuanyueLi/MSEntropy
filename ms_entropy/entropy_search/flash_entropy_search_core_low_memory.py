@@ -212,7 +212,7 @@ class FlashEntropySearchCoreLowMemory(FlashEntropySearchCore):
                 # Check if the neutral loss ion is already matched to other query peak as a product ion
                 nl_matched_product_ion_idx = _read_data_from_file(file_all_ions_idx_for_nl, neutral_loss_mz_idx_min, neutral_loss_mz_idx_max)
                 s1 = np.searchsorted(product_peak_match_idx_min, nl_matched_product_ion_idx, side="right")
-                s2 = np.searchsorted(product_peak_match_idx_max - 1, nl_matched_product_ion_idx, side="left")
+                s2 = np.searchsorted(product_peak_match_idx_max, nl_matched_product_ion_idx, side="right")
                 modified_value_nl[s1 > s2] = 0
 
                 # Check if this query peak is already matched to a product ion in the same library spectrum
@@ -232,7 +232,7 @@ class FlashEntropySearchCoreLowMemory(FlashEntropySearchCore):
                 similarity = intensity_ab * log2f(intensity_ab) - intensity_a * log2f(intensity_a) - intensity_b * log2f(intensity_b);""",
             )
             product_peak_match_idx_min_gpu = cp.array(product_peak_match_idx_min)
-            product_peak_match_idx_max_gpu = cp.array(product_peak_match_idx_max - 1)
+            product_peak_match_idx_max_gpu = cp.array(product_peak_match_idx_max)
 
             entropy_similarity_modification_list = []
             # Go through all the peaks in the spectrum and calculate the entropy similarity
@@ -272,7 +272,7 @@ class FlashEntropySearchCoreLowMemory(FlashEntropySearchCore):
                 # nl_matched_product_ion_idx = cp.array(all_ions_idx_for_nl[neutral_loss_mz_idx_min:neutral_loss_mz_idx_max])
                 nl_matched_product_ion_idx = cp.array(_read_data_from_file(file_all_ions_idx_for_nl, neutral_loss_mz_idx_min, neutral_loss_mz_idx_max))
                 s1 = cp.searchsorted(product_peak_match_idx_min_gpu, nl_matched_product_ion_idx, side="right")
-                s2 = cp.searchsorted(product_peak_match_idx_max_gpu, nl_matched_product_ion_idx, side="left")
+                s2 = cp.searchsorted(product_peak_match_idx_max_gpu, nl_matched_product_ion_idx, side="right")
                 modified_value_nl[s1 > s2] = 0
 
                 # Check if this query peak is already matched to a product ion in the same library spectrum
