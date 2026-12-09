@@ -816,6 +816,7 @@ class DynamicEntropySearch:
         min_ms2_difference_in_da=0.05,
         max_peak_num=None,
         topn: int = 3,
+        min_similarity: float = 0.1,
         need_metadata: bool = True,
     ):
         """
@@ -871,6 +872,11 @@ class DynamicEntropySearch:
             Number of top-matching spectra to return.
             If ``None``, all spectra are returned.
             Default is ``3``.
+
+        min_similarity : float, optional
+            Minimum similarity score threshold for returned matches.
+            Matches with similarity below this threshold are excluded.
+            Default is ``0.1``.
 
         need_metadata : bool, optional
             If ``True`` (default), return the metadata dictionary for each matched spectrum.
@@ -968,7 +974,9 @@ class DynamicEntropySearch:
 
             # Collect the results
             group_topn = len(result) if topn is None else min(topn, len(result))
-            topn_result_idx, topn_result = entropy_search.get_topn_spec_idx_and_similarity(similarity_array=result, topn=group_topn)
+            topn_result_idx, topn_result = entropy_search.get_topn_spec_idx_and_similarity(
+                similarity_array=result, topn=group_topn, min_similarity=min_similarity
+            )
 
             # Get the global spec_idx
             topn_result_idx = [self.group_start[group] + idx for idx in topn_result_idx]

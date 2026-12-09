@@ -17,7 +17,7 @@ def clean_spectrum(
     Clean, centroid, and normalize a spectrum with the following steps:
 
         1. Remove empty peaks (m/z <= 0 or intensity <= 0).
-        2. Remove peaks with m/z >= max_mz or m/z <= min_mz.
+        2. Remove peaks with m/z > max_mz or m/z < min_mz.
         3. Centroid the spectrum by merging peaks within min_ms2_difference_in_da.
         4. Remove peaks with intensity < noise_threshold * max_intensity.
         5. Keep only the top max_peak_num peaks.
