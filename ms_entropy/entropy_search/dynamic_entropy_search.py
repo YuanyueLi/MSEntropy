@@ -65,7 +65,9 @@ class DynamicEntropySearch:
         The underlying index and search engine is implemented in :class:`DynamicEntropySearchCore`, which is initialized for the most recent group.
         """
 
-        assert cache_list_threshold <= num_per_group, "Cache_list_threshold shouldn't be larger than num_per_group."
+        assert (
+            cache_list_threshold <= num_per_group
+        ), "Cache_list_threshold shouldn't be larger than num_per_group."
         self.path_data = Path(path_data)
         self.num_per_group = num_per_group
 
@@ -211,19 +213,27 @@ class DynamicEntropySearch:
 
         metadata_start_loc_path = self.path_data / "metadata_start_loc.bin"
         if metadata_start_loc_path.exists():
-            self.metadata_start_loc = np.memmap(metadata_start_loc_path, mode="r", dtype=np.uint64)
+            self.metadata_start_loc = np.memmap(
+                metadata_start_loc_path, mode="r", dtype=np.uint64
+            )
 
         start_loc = [self.metadata_start_loc[-1]]
         if start_loc == [
             0,
         ]:
-            metadata_len = np.cumsum(start_loc + [len(metadata) for metadata in metadata_array]).astype(np.uint64)
+            metadata_len = np.cumsum(
+                start_loc + [len(metadata) for metadata in metadata_array]
+            ).astype(np.uint64)
         else:
-            metadata_len = np.cumsum(start_loc + [len(metadata) for metadata in metadata_array]).astype(np.uint64)[1:]
+            metadata_len = np.cumsum(
+                start_loc + [len(metadata) for metadata in metadata_array]
+            ).astype(np.uint64)[1:]
 
         with open(self.path_data / "metadata_start_loc.bin", "ab") as f:
             metadata_len.tofile(f)
-        self.metadata_start_loc = np.memmap(metadata_start_loc_path, mode="r", dtype=np.uint64)
+        self.metadata_start_loc = np.memmap(
+            metadata_start_loc_path, mode="r", dtype=np.uint64
+        )
 
         # Concatenate them
         metadata_all = b"".join(metadata_array)
@@ -240,11 +250,20 @@ class DynamicEntropySearch:
         # Use spectra in cache_list to build index based on the number of spectra in cache_list
         while len(self.cache_list) >= self.cache_list_threshold:
 
-            self.build_index(insert_mode=insert_mode, index_for_neutral_loss=index_for_neutral_loss, convert_to_flash=convert_to_flash)
+            self.build_index(
+                insert_mode=insert_mode,
+                index_for_neutral_loss=index_for_neutral_loss,
+                convert_to_flash=convert_to_flash,
+            )
 
         return
 
-    def build_index(self, insert_mode="fast_update", index_for_neutral_loss: bool = True, convert_to_flash: bool = True):
+    def build_index(
+        self,
+        insert_mode="fast_update",
+        index_for_neutral_loss: bool = True,
+        convert_to_flash: bool = True,
+    ):
         """
         Build or update the spectral index.
 
@@ -301,19 +320,23 @@ class DynamicEntropySearch:
 
         # Build directly
         elif self.entropy_search.total_spectra_num == 0:
-            self.entropy_search.build_index(all_spectra_list=spectra_to_build, index_for_neutral_loss=index_for_neutral_loss)
+            self.entropy_search.build_index(
+                all_spectra_list=spectra_to_build,
+                index_for_neutral_loss=index_for_neutral_loss,
+            )
 
         # Create a new class, build de novo
         elif self.entropy_search.total_spectra_num >= self.num_per_group:
+            self.entropy_search.write()
             if convert_to_flash:
                 # Convert current index to Flash Entropy Search index
                 self.entropy_search.convert_to_fast_search()
                 self.convert_current_index_to_flash()
-            else:
-                self.entropy_search.write()
 
             # Update self.group_start
-            self.group_start.append(self.group_start[-1] + self.entropy_search.total_spectra_num)
+            self.group_start.append(
+                self.group_start[-1] + self.entropy_search.total_spectra_num
+            )
             max_group_number = len(self.group_start) - 1
             group_path = self.path_data / f"{max_group_number}"
             self.entropy_search = DynamicEntropySearchCore(
@@ -325,10 +348,15 @@ class DynamicEntropySearch:
                 intensity_weight=self.intensity_weight,
             )
 
-            self.entropy_search.build_index(all_spectra_list=spectra_to_build, index_for_neutral_loss=index_for_neutral_loss)
+            self.entropy_search.build_index(
+                all_spectra_list=spectra_to_build,
+                index_for_neutral_loss=index_for_neutral_loss,
+            )
 
         # Record precursor_mz
-        precursor_mz_array = np.array([spec["precursor_mz"] for spec in spectra_to_build], dtype=np.float32)
+        precursor_mz_array = np.array(
+            [spec["precursor_mz"] for spec in spectra_to_build], dtype=np.float32
+        )
         max_group_number = len(self.group_start) - 1
         group_path = self.path_data / f"{max_group_number}"
         with open(group_path / "precursor_mz_array.bin", "ab") as f:
@@ -391,7 +419,9 @@ class DynamicEntropySearch:
         with open(file_name_group, "rb") as f:
             self.group_start = pickle.load(f)
 
-        self.metadata_start_loc = np.memmap(file_name_metadata, mode="r", dtype=np.uint64)
+        self.metadata_start_loc = np.memmap(
+            file_name_metadata, mode="r", dtype=np.uint64
+        )
         return
 
     def __getitem__(self, index):
@@ -421,7 +451,9 @@ class DynamicEntropySearch:
             index = int(index)
             with open(metadata_path, "rb") as f:
                 f.seek(self.metadata_start_loc[index])
-                data = f.read(self.metadata_start_loc[index + 1] - self.metadata_start_loc[index])
+                data = f.read(
+                    self.metadata_start_loc[index + 1] - self.metadata_start_loc[index]
+                )
                 spectrum = pickle.loads(data)
 
         elif hasattr(index, "__iter__"):
@@ -430,7 +462,9 @@ class DynamicEntropySearch:
                 for idx in index:
                     idx = int(idx)
                     f.seek(self.metadata_start_loc[idx])
-                    data = f.read(self.metadata_start_loc[idx + 1] - self.metadata_start_loc[idx])
+                    data = f.read(
+                        self.metadata_start_loc[idx + 1] - self.metadata_start_loc[idx]
+                    )
                     spectrum.append(pickle.loads(data))
 
         return spectrum
@@ -514,15 +548,23 @@ class DynamicEntropySearch:
             precursor_mz_file = group_path / "precursor_mz_array.bin"
 
             if precursor_mz_file.exists():
-                precursor_mz_array = np.memmap(precursor_mz_file, mode="r", dtype=np.float32)
-                spec_idx = np.where(abs(precursor_mz_array - precursor_mz) <= ms1_tolerance_in_da)[0]
+                precursor_mz_array = np.memmap(
+                    precursor_mz_file, mode="r", dtype=np.float32
+                )
+                spec_idx = np.where(
+                    abs(precursor_mz_array - precursor_mz) <= ms1_tolerance_in_da
+                )[0]
             else:
-                raise RuntimeError("Precursor_mz_array not loaded. Call add_new_spectra(...) first. ")
+                raise RuntimeError(
+                    "Precursor_mz_array not loaded. Call add_new_spectra(...) first. "
+                )
 
             entropy_search = self._assign_entropy_search(group_path=group_path)
 
             cur_result = np.zeros(entropy_search.total_spectra_num, dtype=np.float32)
-            cur_result[spec_idx] = entropy_search.search(method="open", peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da)[spec_idx]
+            cur_result[spec_idx] = entropy_search.search(
+                method="open", peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da
+            )[spec_idx]
             all_result.append(cur_result)
 
         identity_result = np.concatenate(all_result)
@@ -563,7 +605,9 @@ class DynamicEntropySearch:
 
             entropy_search = self._assign_entropy_search(group_path=group_path)
 
-            cur_result = entropy_search.search(method="open", peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da)
+            cur_result = entropy_search.search(
+                method="open", peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da
+            )
             result.append(cur_result)
 
         open_result = np.concatenate(result)
@@ -602,7 +646,12 @@ class DynamicEntropySearch:
 
             entropy_search = self._assign_entropy_search(group_path=group_path)
 
-            cur_result = entropy_search.search(method="neutral_loss", precursor_mz=precursor_mz, peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da)
+            cur_result = entropy_search.search(
+                method="neutral_loss",
+                precursor_mz=precursor_mz,
+                peaks=peaks,
+                ms2_tolerance_in_da=ms2_tolerance_in_da,
+            )
             result.append(cur_result)
 
         neutral_result = np.concatenate(result)
@@ -640,7 +689,11 @@ class DynamicEntropySearch:
 
             entropy_search = self._assign_entropy_search(group_path=group_path)
 
-            cur_result = entropy_search.search_hybrid(precursor_mz=precursor_mz, peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da)
+            cur_result = entropy_search.search_hybrid(
+                precursor_mz=precursor_mz,
+                peaks=peaks,
+                ms2_tolerance_in_da=ms2_tolerance_in_da,
+            )
             result.append(cur_result)
 
         hybrid_result = np.concatenate(result)
@@ -757,17 +810,30 @@ class DynamicEntropySearch:
         result = {}
         if "identity" in method:
             result["identity_search"] = self.identity_search(
-                precursor_mz=precursor_mz, peaks=peaks, ms1_tolerance_in_da=ms1_tolerance_in_da, ms2_tolerance_in_da=ms2_tolerance_in_da
+                precursor_mz=precursor_mz,
+                peaks=peaks,
+                ms1_tolerance_in_da=ms1_tolerance_in_da,
+                ms2_tolerance_in_da=ms2_tolerance_in_da,
             )
 
         if "open" in method:
-            result["open_search"] = self.open_search(peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da)
+            result["open_search"] = self.open_search(
+                peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da
+            )
 
         if "neutral_loss" in method:
-            result["neutral_loss_search"] = self.neutral_loss_search(precursor_mz=precursor_mz, peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da)
+            result["neutral_loss_search"] = self.neutral_loss_search(
+                precursor_mz=precursor_mz,
+                peaks=peaks,
+                ms2_tolerance_in_da=ms2_tolerance_in_da,
+            )
 
         if "hybrid" in method:
-            result["hybrid_search"] = self.hybrid_search(precursor_mz=precursor_mz, peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da)
+            result["hybrid_search"] = self.hybrid_search(
+                precursor_mz=precursor_mz,
+                peaks=peaks,
+                ms2_tolerance_in_da=ms2_tolerance_in_da,
+            )
 
         return result
 
@@ -861,7 +927,9 @@ class DynamicEntropySearch:
         all_topn_result_idx = []
 
         if method == "identity" or method == "neutral_loss" or method == "hybrid":
-            assert precursor_mz is not None, f"Precursor_mz is necessary for {method} search. This parameter should not be None."
+            assert (
+                precursor_mz is not None
+            ), f"Precursor_mz is necessary for {method} search. This parameter should not be None."
 
         # Assign max_mz
         if precursor_ions_removal_da is not None and precursor_mz is not None:
@@ -889,45 +957,70 @@ class DynamicEntropySearch:
 
                 precursor_mz_file = group_path / "precursor_mz_array.bin"
                 if precursor_mz_file.exists():
-                    precursor_mz_array = np.memmap(precursor_mz_file, mode="r", dtype=np.float32)
-                    spec_idx = np.where(abs(precursor_mz_array - precursor_mz) <= ms1_tolerance_in_da)[0]
+                    precursor_mz_array = np.memmap(
+                        precursor_mz_file, mode="r", dtype=np.float32
+                    )
+                    spec_idx = np.where(
+                        abs(precursor_mz_array - precursor_mz) <= ms1_tolerance_in_da
+                    )[0]
 
                     entropy_search = self._assign_entropy_search(group_path=group_path)
 
-                    result = np.zeros(entropy_search.total_spectra_num, dtype=np.float32)
-                    result[spec_idx] = entropy_search.search(method="open", peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da)[spec_idx]
+                    result = np.zeros(
+                        entropy_search.total_spectra_num, dtype=np.float32
+                    )
+                    result[spec_idx] = entropy_search.search(
+                        method="open",
+                        peaks=peaks,
+                        ms2_tolerance_in_da=ms2_tolerance_in_da,
+                    )[spec_idx]
 
                 else:
-                    raise RuntimeError("Precursor_mz_array not loaded. Call add_new_spectra(...) first. ")
+                    raise RuntimeError(
+                        "Precursor_mz_array not loaded. Call add_new_spectra(...) first. "
+                    )
 
             elif method == "open":
 
                 entropy_search = self._assign_entropy_search(group_path=group_path)
 
-                result = entropy_search.search(method="open", peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da)
+                result = entropy_search.search(
+                    method="open", peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da
+                )
 
             elif method == "neutral_loss":
 
                 entropy_search = self._assign_entropy_search(group_path=group_path)
 
-                result = entropy_search.search(method="neutral_loss", precursor_mz=precursor_mz, peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da)
+                result = entropy_search.search(
+                    method="neutral_loss",
+                    precursor_mz=precursor_mz,
+                    peaks=peaks,
+                    ms2_tolerance_in_da=ms2_tolerance_in_da,
+                )
 
             elif method == "hybrid":
 
                 entropy_search = self._assign_entropy_search(group_path=group_path)
 
-                result = entropy_search.search_hybrid(precursor_mz=precursor_mz, peaks=peaks, ms2_tolerance_in_da=ms2_tolerance_in_da)
+                result = entropy_search.search_hybrid(
+                    precursor_mz=precursor_mz,
+                    peaks=peaks,
+                    ms2_tolerance_in_da=ms2_tolerance_in_da,
+                )
 
             else:
-                raise ValueError(f"Unknown method: {method}. Use 'identity', 'open', 'neutral_loss' or 'hybrid'.")
+                raise ValueError(
+                    f"Unknown method: {method}. Use 'identity', 'open', 'neutral_loss' or 'hybrid'."
+                )
 
             # Collect the results
-            if topn is None:
-                topn = len(result)
-            else:
-                topn = int(topn)
-            topn = min(topn, len(result))
-            topn_result_idx, topn_result = entropy_search.get_topn_spec_idx_and_similarity(similarity_array=result, topn=topn)
+            group_topn = len(result) if topn is None else min(topn, len(result))
+            topn_result_idx, topn_result = (
+                entropy_search.get_topn_spec_idx_and_similarity(
+                    similarity_array=result, topn=group_topn
+                )
+            )
 
             # Get the global spec_idx
             topn_result_idx = [self.group_start[group] + idx for idx in topn_result_idx]
@@ -949,7 +1042,9 @@ class DynamicEntropySearch:
         if need_metadata == True:
             for i, spec_idx in enumerate(collected_result_idx):
                 spec_metadata = self[spec_idx]
-                spec_metadata[f"{method}_search_entropy_similarity"] = collected_result[i]
+                spec_metadata[f"{method}_search_entropy_similarity"] = collected_result[
+                    i
+                ]
                 output_result.append(spec_metadata)
 
             return output_result
@@ -983,10 +1078,14 @@ class DynamicEntropySearch:
             entropy_search.path_data = group_path
         elif (group_path / "information.json").exists():
             entropy_search = DynamicWithFlash(
-                path_data=group_path, max_ms2_tolerance_in_da=self.max_ms2_tolerance_in_da, intensity_weight=self.intensity_weight
+                path_data=group_path,
+                max_ms2_tolerance_in_da=self.max_ms2_tolerance_in_da,
+                intensity_weight=self.intensity_weight,
             )
         else:
-            raise FileNotFoundError("Neither information.json nor information_dynamic.json exists. Failed to assign entropy search.")
+            raise FileNotFoundError(
+                "Neither information.json nor information_dynamic.json exists. Failed to assign entropy search."
+            )
 
         entropy_search.read()
 
@@ -1039,14 +1138,22 @@ class DynamicEntropySearch:
         # Use this function after using `convert_to_fast_search()`
         flash_ions, flash_nl = self.entropy_search._extract_data_for_flash()
         dynamic_with_flash = DynamicWithFlash(
-            path_data=self.entropy_search.path_data, max_ms2_tolerance_in_da=self.max_ms2_tolerance_in_da, intensity_weight=self.intensity_weight
+            path_data=self.entropy_search.path_data,
+            max_ms2_tolerance_in_da=self.max_ms2_tolerance_in_da,
+            intensity_weight=self.intensity_weight,
         )
 
         dynamic_with_flash.total_peaks_num = self.entropy_search.total_peaks_num
         dynamic_with_flash.total_spectra_num = self.entropy_search.total_spectra_num
-        dynamic_with_flash.max_ms2_tolerance_in_da = self.entropy_search.max_ms2_tolerance_in_da
+        dynamic_with_flash.max_ms2_tolerance_in_da = (
+            self.entropy_search.max_ms2_tolerance_in_da
+        )
 
-        dynamic_with_flash.build_index(peak_data=flash_ions, max_indexed_mz=self.max_indexed_mz, peak_data_nl=flash_nl)
+        dynamic_with_flash.build_index(
+            peak_data=flash_ions,
+            max_indexed_mz=self.max_indexed_mz,
+            peak_data_nl=flash_nl,
+        )
         self.entropy_search.remove_index()
         dynamic_with_flash.write()
         return
