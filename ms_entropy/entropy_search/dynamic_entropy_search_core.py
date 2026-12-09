@@ -14,8 +14,6 @@ class DynamicEntropySearchCore(object):
         max_indexed_mz: float = 1500.00005,
         intensity_weight="entropy",  # "entropy" or None
     ) -> None:
-        
-        
         """
         Initialize the :class:`DynamicEntropySearchCore` object.
 
@@ -25,26 +23,26 @@ class DynamicEntropySearchCore(object):
             Path to the directory where index data for this group will be stored.
 
         max_ms2_tolerance_in_da : float, optional
-            Maximum MS2 fragment-ion tolerance (in Daltons) allowed during entropy search. 
+            Maximum MS2 fragment-ion tolerance (in Daltons) allowed during entropy search.
             Default is ``0.024``.
 
         extend_fold : int, optional
             Expansion factor applied when allocating space for block data.
-            Must be greater than 1. 
+            Must be greater than 1.
             Default is ``3``.
 
         mass_per_block : float, optional
-            The m/z interval used to define ion index blocks.  
+            The m/z interval used to define ion index blocks.
             Default is ``0.05`` Da.
 
         max_indexed_mz : float, optional
-            Maximum fragment-ion m/z to index. Fragment ions with larger m/z values are placed into a single block.  
+            Maximum fragment-ion m/z to index. Fragment ions with larger m/z values are placed into a single block.
             Default is ``1500.00005``.
 
         intensity_weight : {"entropy", None}, optional
-            Whether fragment intensities should be entropy-weighted.  
-            If ``"entropy"``, intensities are transformed using entropy weighting.  
-            If ``None``, raw intensity values are used.  
+            Whether fragment intensities should be entropy-weighted.
+            If ``"entropy"``, intensities are transformed using entropy weighting.
+            If ``None``, raw intensity values are used.
             Default is ``"entropy"``.
 
 
@@ -112,7 +110,6 @@ class DynamicEntropySearchCore(object):
         peaks=None,
         ms2_tolerance_in_da=0.02,
     ):
-        
         """
         Perform open search or neutral-loss search on the MS/MS spectral library.
 
@@ -121,28 +118,28 @@ class DynamicEntropySearchCore(object):
         method : {"open", "neutral_loss"}, optional
             Search mode.
 
-            - ``"open"`` — identity search or open search  
+            - ``"open"`` — identity search or open search
             - ``"neutral_loss"`` — neutral-loss-based matching
 
             Default is ``"open"``.
 
         precursor_mz : float, optional
-            Precursor m/z of the query MS/MS spectrum.  
+            Precursor m/z of the query MS/MS spectrum.
             Required when ``method="neutral_loss"``.
 
         peaks : numpy.ndarray
-            Array of fragment peaks from the query spectrum.  
+            Array of fragment peaks from the query spectrum.
             The peaks must be preprocessed using :func:`clean_spectrum` and normalized such that intensities sum to 1.
 
         ms2_tolerance_in_da : float, optional
-            Fragment mass tolerance (Da) used for peak matching.  
-            Must be less than or equal to ``max_ms2_tolerance_in_da``.  
+            Fragment mass tolerance (Da) used for peak matching.
+            Must be less than or equal to ``max_ms2_tolerance_in_da``.
             Default is ``0.02``.
 
         Returns
         -------
         numpy.ndarray
-            A 1-D array of entropy similarity scores for all spectra in the library, with dtype ``float32``. 
+            A 1-D array of entropy similarity scores for all spectra in the library, with dtype ``float32``.
             Each entry corresponds to the similarity score for one reference spectrum.
 
 
@@ -161,7 +158,7 @@ class DynamicEntropySearchCore(object):
         ), "The peaks array should be sorted by m/z, and the m/z difference between two adjacent peaks should be larger than 2 * max_ms2_tolerance_in_da."
 
         # Prepare the query spectrum
-        peaks=np.asarray(peaks, dtype=np.float32)
+        peaks = np.asarray(peaks, dtype=np.float32)
         peaks = self._preprocess_peaks(peaks)
 
         [block_product_info, block_nl_info] = self.index
@@ -227,7 +224,6 @@ class DynamicEntropySearchCore(object):
         return entropy_similarity
 
     def search_hybrid(self, precursor_mz, peaks, ms2_tolerance_in_da=0.02):
-
         """
         Perform hybrid search against the MS/MS spectral index.
 
@@ -241,18 +237,18 @@ class DynamicEntropySearchCore(object):
             The precursor m/z of the query MS/MS spectrum.
 
         peaks : numpy.ndarray
-            Fragment ions of the query spectrum.  
+            Fragment ions of the query spectrum.
             Must be preprocessed using :func:`clean_spectrum`, sorted by m/z, and normalized such that the sum of intensities equals 1.
-        
+
         ms2_tolerance_in_da : float, optional
-            Mass tolerance (Da) for fragment matching.  
-            Must be ≤ ``max_ms2_tolerance_in_da``.  
+            Mass tolerance (Da) for fragment matching.
+            Must be ≤ ``max_ms2_tolerance_in_da``.
             Default is ``0.02``.
 
         Returns
         -------
         numpy.ndarray
-            A 1-D array of entropy similarity scores between the query spectrum and each library spectrum.  
+            A 1-D array of entropy similarity scores between the query spectrum and each library spectrum.
             Dtype is ``float32`` with length equal to the number of indexed spectra.
 
 
@@ -272,7 +268,7 @@ class DynamicEntropySearchCore(object):
         ), "The peaks array should be sorted by m/z, and the m/z difference between two adjacent peaks should be larger than 2 * max_ms2_tolerance_in_da."
 
         # Prepare the query spectrum
-        peaks=np.asarray(peaks, dtype=np.float32)
+        peaks = np.asarray(peaks, dtype=np.float32)
         peaks = self._preprocess_peaks(peaks)
 
         [block_ions_info, block_nl_info] = self.index
@@ -415,7 +411,14 @@ class DynamicEntropySearchCore(object):
 
         for peak_idx, (mz_query, _) in enumerate(peaks):
             left = int((mz_query - ms2_tolerance_in_da) / self.mass_per_block)
+            # Check is left - 1 or left
+            if (mz_query - ms2_tolerance_in_da) < search_array[left]:
+                left -= 1
+
             right = int((mz_query + ms2_tolerance_in_da) / self.mass_per_block)
+            # Check is right + 1 or right
+            if right < last_idx and (mz_query + ms2_tolerance_in_da) > search_array[right + 1]:
+                right += 1
 
             left = max(0, min(left, last_idx))
             right = max(0, min(right, last_idx))
@@ -442,7 +445,6 @@ class DynamicEntropySearchCore(object):
             return duplicate_idx
 
     def build_index(self, all_spectra_list: list, index_for_neutral_loss: bool = True):
-
         """
         Build the fragment-ion index (and optional neutral-loss index) for the MS/MS spectral library.
 
@@ -455,18 +457,18 @@ class DynamicEntropySearchCore(object):
 
         where:
 
-        - ``precursor_mz`` is the precursor m/z value of the MS/MS spectrum  
+        - ``precursor_mz`` is the precursor m/z value of the MS/MS spectrum
         - ``peaks`` is a 2-column numpy array that has been preprocessed using :func:`clean_spectrum`, containing sorted and normalized (m/z, intensity) pairs
 
         Parameters
         ----------
         all_spectra_list : list of dict
-            A list of spectrum dictionaries in the format described above.  
-            
+            A list of spectrum dictionaries in the format described above.
+
         index_for_neutral_loss : bool, optional
-            Whether to also build the neutral-loss index.  
-            If ``True``, the method generates both the product-ion and neutral-loss indices.  
-            If ``False``, only the product-ion index is built.  
+            Whether to also build the neutral-loss index.
+            If ``True``, the method generates both the product-ion and neutral-loss indices.
+            If ``False``, only the product-ion index is built.
             Default is ``True``.
 
         Returns
@@ -674,21 +676,20 @@ class DynamicEntropySearchCore(object):
         return modified_value
 
     def read(self, path_data=None):
-
         """
-        Load previously built MS/MS spectral index from disk.        
-        
+        Load previously built MS/MS spectral index from disk.
+
         Parameters
         ----------
         path_data : str or Path, optional
-            Path to the directory containing the index files.  
+            Path to the directory containing the index files.
             If ``None``, the method uses ``self.path_data``.
             Default is ``None``.
 
         Returns
         -------
         bool
-            ``True`` if the index was successfully read,  
+            ``True`` if the index was successfully read,
             ``False`` if loading failed for any reason.
 
         Notes
@@ -697,7 +698,6 @@ class DynamicEntropySearchCore(object):
         - Any exception during loading returns ``False`` and leaves previous state unchanged.
 
         """
-        
 
         try:
             if path_data is None:
@@ -734,18 +734,17 @@ class DynamicEntropySearchCore(object):
             return False
 
     def write(self, path_data=None):
-
         """
         Write the currently built MS/MS spectral index to disk.
 
-        This method serializes all index blocks (product-ion index and optionally the neutral-loss index) along with their associated metadata into the specified directory. 
+        This method serializes all index blocks (product-ion index and optionally the neutral-loss index) along with their associated metadata into the specified directory.
         The output directory will be created if it does not exist.
 
         Parameters
         ----------
         path_data : str or Path, optional
-            Path to the directory where index files will be saved.  
-            If ``None``, the method uses ``self.path_data``.  
+            Path to the directory where index files will be saved.
+            If ``None``, the method uses ``self.path_data``.
             Default is ``None``.
 
         Returns
@@ -779,7 +778,6 @@ class DynamicEntropySearchCore(object):
         return
 
     def remove_index(self, path_data=None):
-
         """
         Remove an existing MS/MS spectral index from disk.
 
@@ -788,8 +786,8 @@ class DynamicEntropySearchCore(object):
         Parameters
         ----------
         path_data : str or Path, optional
-            Path to the directory containing the index files to be removed.  
-            If ``None``, the method uses ``self.path_data``.  
+            Path to the directory containing the index files to be removed.
+            If ``None``, the method uses ``self.path_data``.
             Default is ``None``.
 
         Returns
@@ -816,28 +814,28 @@ class DynamicEntropySearchCore(object):
         (path_data / "nl_data.bin").unlink(missing_ok=True)
 
         return
-    
+
     def fast_add_new_spectrum_into_index(
         self,
         add_spectrum_list: list,
     ):
-        '''
+        """
         Add new spectra into the existing index in fast-update mode (without resorting).
 
-        This method appends new spectra to the current on-disk index structure by inserting their fragment ions (and, if available, neutral-loss mass) into existing blocks. 
+        This method appends new spectra to the current on-disk index structure by inserting their fragment ions (and, if available, neutral-loss mass) into existing blocks.
         Blocks whose reserved capacity is exceeded are moved and expanded, but no global re-sorting of the full index is performed.
 
         Parameters
         ----------
         add_spectrum_list : list of dict
-            A list of spectra to be added. 
+            A list of spectra to be added.
 
         Returns
         -------
         None
             The method updates the on-disk index and in-memory block information in-place.
-        
-        '''
+
+        """
 
         # Fast_update mode
         extend_fold = self.extend_fold
@@ -968,7 +966,6 @@ class DynamicEntropySearchCore(object):
     def convert_to_fast_search(
         self,
     ):
-
         """
         Convert the current index into fast search mode.
 
@@ -1039,7 +1036,6 @@ class DynamicEntropySearchCore(object):
         self,
         add_spectrum_list: list,
     ):
-
         """
         Add new spectra into the index with full sorting.
 
@@ -1048,7 +1044,7 @@ class DynamicEntropySearchCore(object):
         Parameters
         ----------
         add_spectrum_list : list of dict
-            A list of spectra to be added. 
+            A list of spectra to be added.
 
         Returns
         -------
@@ -1193,11 +1189,11 @@ class DynamicEntropySearchCore(object):
         topn=None,
         min_similarity=0.1,
     ):
-        '''
+        """
         Get the indices and similarity scores of the top-N most similar items.
 
         This function sorts the similarity array in descending order, selects the top-N indices, and filters out those below the provided minimum similarity threshold.
-        
+
         Parameters
         ----------
         similarity_array : numpy.ndarray
@@ -1215,7 +1211,7 @@ class DynamicEntropySearchCore(object):
 
             - **result_idx** - List of indices corresponding to selected scores.
             - **result** - List of similarity values for the selected indices.
-        '''
+        """
         if topn == None:
             topn = len(similarity_array)
 

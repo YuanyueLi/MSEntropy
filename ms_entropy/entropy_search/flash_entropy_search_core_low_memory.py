@@ -123,6 +123,7 @@ class FlashEntropySearchCoreLowMemory(FlashEntropySearchCore):
     def search_hybrid(self, target="cpu", precursor_mz=None, peaks=None, ms2_tolerance_in_da=0.02):
         """
         Perform the hybrid search for the MS/MS spectra.
+        NOTE: This function is not thread-safe, please use it in a single thread or use a lock to protect it.
 
         :param target: The target to perform the search. "cpu" for CPU, "gpu" for GPU.
         :param precursor_mz: The precursor m/z of the MS/MS spectra.
