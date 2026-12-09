@@ -88,6 +88,7 @@ class FlashEntropySearchCoreLowMemory(FlashEntropySearchCore):
 
         try:
             self.index = []
+            self.index_file = []
             for name in self.index_names:
                 self.index.append(np.memmap(self.path_data / f"{name}.npy", dtype=self.index_dtypes[name], mode="r"))
                 file_cur = open(self.path_data / f"{name}.npy", "rb")

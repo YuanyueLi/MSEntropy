@@ -93,9 +93,15 @@ class FlashEntropySearchCore:
                                             If set to True, the function will return a tuple of (entropy_similarity, matched_peak_number).
         """
         if not self.index:
-            return np.zeros(0, dtype=np.float32)
+            if output_matched_peak_number:
+                return np.zeros(0, dtype=np.float32), np.zeros(0, dtype=np.uint16)
+            else:
+                return np.zeros(0, dtype=np.float32)
         if len(peaks) == 0:
-            return np.zeros(self.total_spectra_num, dtype=np.float32)
+            if output_matched_peak_number:
+                return np.zeros(self.total_spectra_num, dtype=np.float32), np.zeros(self.total_spectra_num, dtype=np.uint16)
+            else:
+                return np.zeros(self.total_spectra_num, dtype=np.float32)
 
         # Check peaks
         assert ms2_tolerance_in_da <= self.max_ms2_tolerance_in_da, "The MS2 tolerance is larger than the maximum MS2 tolerance."
