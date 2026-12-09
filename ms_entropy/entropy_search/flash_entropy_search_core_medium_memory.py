@@ -10,7 +10,7 @@ class FlashEntropySearchCoreMediumMemory(FlashEntropySearchCore):
         """
         Initialize the EntropySearch class.
         This class is use memmap function to read data from the disk, which is suitable for most of the cases, unless the data is super large.
-        
+
         :param path_data:   The path to save the index data.
         :param max_ms2_tolerance_in_da:  The maximum MS2 tolerance in Da.
         :param mz_index_step:   The step size for the m/z index.
@@ -92,6 +92,7 @@ class FlashEntropySearchCoreMediumMemory(FlashEntropySearchCore):
             self.total_spectra_num = information["total_spectra_num"]
             self.total_peaks_num = information["total_peaks_num"]
             self.max_ms2_tolerance_in_da = information["max_ms2_tolerance_in_da"]
+            self.intensity_weight = information.get("intensity_weight", self.intensity_weight)
             return True
         except:
             return False
@@ -108,5 +109,6 @@ class FlashEntropySearchCoreMediumMemory(FlashEntropySearchCore):
             "total_spectra_num": int(self.total_spectra_num),
             "total_peaks_num": int(self.total_peaks_num),
             "max_ms2_tolerance_in_da": float(self.max_ms2_tolerance_in_da),
+            "intensity_weight": self.intensity_weight,
         }
         json.dump(information, open(self.path_data / "information.json", "w"))

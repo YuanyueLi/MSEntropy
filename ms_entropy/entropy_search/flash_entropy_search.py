@@ -297,6 +297,9 @@ class FlashEntropySearch:
                 all_spectra_list.append(spec)
                 all_metadata_list.append(pickle.dumps(spec))
 
+        if not all_spectra_list:
+            raise ValueError("Cannot build an index without spectra containing peaks.")
+
         # Extract precursor m/z array
         self.precursor_mz_array = np.array([spec["precursor_mz"] for spec in all_spectra_list], dtype=np.float32)
 

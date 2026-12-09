@@ -258,8 +258,8 @@ cpdef float cy_calculate_unweighted_entropy_similarity(
         peaks_a_np = np.array(peaks_a, dtype=np.float32, copy=True, order="C")
         peaks_b_np = np.array(peaks_b, dtype=np.float32, copy=True, order="C")
     else:
-        peaks_a_np = np.array(peaks_a, dtype=np.float32, copy=False, order="C")
-        peaks_b_np = np.array(peaks_b, dtype=np.float32, copy=False, order="C")
+        peaks_a_np = np.array(peaks_a, dtype=np.float32, order="C")
+        peaks_b_np = np.array(peaks_b, dtype=np.float32, order="C")
         
     cdef float result = calculate_unweighted_entropy_similarity(
         <float32*> peaks_a_np.data, len(peaks_a_np),

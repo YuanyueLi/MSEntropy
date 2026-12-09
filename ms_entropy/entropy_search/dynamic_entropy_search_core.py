@@ -412,7 +412,7 @@ class DynamicEntropySearchCore(object):
         for peak_idx, (mz_query, _) in enumerate(peaks):
             left = int((mz_query - ms2_tolerance_in_da) / self.mass_per_block)
             # Check is left - 1 or left
-            if (mz_query - ms2_tolerance_in_da) < search_array[left]:
+            if left < blocks_num and (mz_query - ms2_tolerance_in_da) < search_array[left]:
                 left -= 1
 
             right = int((mz_query + ms2_tolerance_in_da) / self.mass_per_block)
@@ -714,6 +714,7 @@ class DynamicEntropySearchCore(object):
             self.total_spectra_num = information["total_spectra_num"]
             self.extend_fold = information["extend_fold"]
             self.max_indexed_mz = information["max_indexed_mz"]
+            self.intensity_weight = information.get("intensity_weight", self.intensity_weight)
 
             is_nl_indexed = information["neutral_loss_indexed"]
 
@@ -771,6 +772,7 @@ class DynamicEntropySearchCore(object):
             "extend_fold": float(self.extend_fold),
             "max_indexed_mz": float(self.max_indexed_mz),
             "neutral_loss_indexed": self.index[1] is not None,
+            "intensity_weight": self.intensity_weight,
         }
         with open(path_data / "information_dynamic.json", "w") as f:
             json.dump(information, f)

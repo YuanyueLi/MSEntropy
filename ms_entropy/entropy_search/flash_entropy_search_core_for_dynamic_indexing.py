@@ -486,6 +486,7 @@ class FlashEntropySearchCoreForDynamicIndexing:
             self.total_spectra_num = information["total_spectra_num"]
             self.total_peaks_num = information["total_peaks_num"]
             self.max_ms2_tolerance_in_da = information["max_ms2_tolerance_in_da"]
+            self.intensity_weight = information.get("intensity_weight", self.intensity_weight)
 
             is_nl_indexed = information["neutral_loss_indexed"]
 
@@ -535,6 +536,7 @@ class FlashEntropySearchCoreForDynamicIndexing:
             "total_spectra_num": int(self.total_spectra_num),
             "total_peaks_num": int(self.total_peaks_num),
             "max_ms2_tolerance_in_da": float(self.max_ms2_tolerance_in_da),
+            "intensity_weight": self.intensity_weight,
         }
         with open(path_data / "information.json", "w") as f:
             json.dump(information, f)
